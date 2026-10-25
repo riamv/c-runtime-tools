@@ -3,8 +3,8 @@
 
 #include <stdlib.h>
 
-void * malloc_wrapper(size_t size, char* file, int line);
-void free_wrapper(void *pointer, char* file, int line);
+void * malloc_wrapper(size_t size, const char *file, int line);
+void free_wrapper(void *pointer, char *file, int line);
 
 #define malloc(size) malloc_wrapper(size, __FILE__, __LINE__)
 #define free(ptr) free_wrapper(ptr, __FILE__, __LINE__)

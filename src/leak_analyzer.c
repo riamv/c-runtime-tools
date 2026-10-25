@@ -5,15 +5,44 @@
 #undef malloc
 #undef free
 
-void * malloc_wrapper(size_t size, char* file, int line) {
-    int * m_position = malloc(size);
+struct leak_log {
+    void *pointer;
+    const char *file;
+    int line;
+    size_t size;
+    struct leak_log *next;
+};
+
+static struct leak_log *head = NULL;
+
+void * malloc_wrapper(const size_t size, const char *file, const int line) {
+    void *m_position = malloc(size);
+    if (m_position == NULL) {
+        return NULL;
+    }
+
+    struct leak_log *log = malloc(sizeof *log);
+    if (log == NULL) {
+        free(m_position);
+        return NULL;
+    }
+
+    *log = (struct leak_log) {
+        .pointer = m_position,
+        .file = file,
+        .line = line,
+        .size = size,
+        .next = head
+    };
+
+    head = log;
     
     printf("malloc() detected:\n  Size: %zu\n  Position: %p\n  Source: %s:%d\n\n", size, m_position, file, line);
     
     return m_position;
 }
 
-void free_wrapper(void *pointer, char* file, int line) {
-    printf("free() detected:\n  Size: %zu\n  Position: %p\n  Source: %s:%d\n\n", sizeof(*pointer), pointer, file, line);
+void free_wrapper(void *pointer, char *file, const int line) {
+    printf("free() detected:\n Position: %p\n  Source: %s:%d\n\n", pointer, file, line);
     free(pointer);
 }
