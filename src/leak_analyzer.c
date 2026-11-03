@@ -14,6 +14,7 @@ struct leak_log {
 };
 
 static struct leak_log *head = NULL;
+static int report_registered = 0;
 
 void * malloc_wrapper(const size_t size, const char *file, const int line) {
     void *m_position = malloc(size);
@@ -36,9 +37,11 @@ void * malloc_wrapper(const size_t size, const char *file, const int line) {
     };
 
     head = log;
-    
-    printf("malloc() detected:\n  Size: %zu\n  Position: %p\n  Source: %s:%d\n\n", size, m_position, file, line);
-    
+
+    if (report_registered == 0 && atexit(leak_report) == 0) {
+        report_registered = 1;
+    }
+
     return m_position;
 }
 
@@ -61,6 +64,19 @@ void free_wrapper(void *pointer, char *file, const int line) {
         }
     }
 
-    printf("free() detected:\n Position: %p\n  Source: %s:%d\n\n", pointer, file, line);
     free(pointer);
+}
+
+void leak_report(void) {
+    struct leak_log *current = head;
+
+    if (current == NULL) {
+        printf("There's no space to free, well done!");
+        return;
+    }
+
+    while (current != NULL) {
+        printf("Leak in: %s:%d - %zu bytes\n", current->file, current->line, current->size);
+        current = current->next;
+    }
 }
