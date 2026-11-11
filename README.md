@@ -3,6 +3,13 @@
 I started this project to learn C by building small tools for inspecting
 programs and data.
 
+## Tools
+
+| Tool | Type | Description |
+| --- | --- | --- |
+| `leak_analyzer` | C library | Reports memory allocations that haven't been freed at exit.|
+| `hex_dump` | Command-line tool | Displays a file's bytes in hexadecimal alongside their offsets.  |
+
 ## Leak analyzer
 
 - A C compiler with C11 support
