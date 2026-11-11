@@ -1,11 +1,9 @@
 cmake_minimum_required(VERSION 4.3)
-project(c_runtime_tools C)
+
+project(c_runtime_tools LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
-include_directories(include)
-
-add_executable(c_runtime_tools
-        examples/example_leak_analyzer.c
-        include/leak_analyzer.h
-        src/leak_analyzer.c)
+add_subdirectory(tools/leak_analyzer)
