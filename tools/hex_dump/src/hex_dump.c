@@ -46,6 +46,6 @@ int main(const int argc, char *argv[]) {
     }
 
     if (i > 0) {
-        show_data(byte, i);
+        show_data(byte, i - 1);
     }
 }
