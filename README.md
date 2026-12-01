@@ -7,42 +7,25 @@ programs and data.
 
 | Tool | Type | Description |
 | --- | --- | --- |
-| `leak_analyzer` | C library | Reports memory allocations that haven't been freed at exit.|
-| `hex_dump` | Command-line tool | Displays a file's bytes in hexadecimal alongside their offsets.  |
+| [leak_analyzer](tools/leak_analyzer/README.md) | C library | Reports memory allocations that haven't been freed at exit. |
+| [hex_dump](tools/hex_dump/README.md) | Command-line tool | Displays hexadecimal offsets, text, and byte values. |
 
-## Leak analyzer
+## Requirements
 
 - A C compiler with C11 support
 - CMake 4.3 or later
 
-### Try it
+## Build
 
-Open the repository in CLion and run `example_leak_analyzer`. To see a leak
-report, comment out `free(pc);` in the
-[example](tools/leak_analyzer/examples/example_leak_analyzer.c), then rebuild
-and run it again.
+Run these commands from the repository root:
 
-### Use it in another CMake project
-
-Place this repository in `vendor/c-runtime-tools` inside your project. Add
-these lines to your `CMakeLists.txt` after defining your executable, replacing
-`my_program` with your target name:
-
-```cmake
-add_subdirectory(vendor/c-runtime-tools)
-target_link_libraries(my_program PRIVATE leak_analyzer)
+```sh
+cmake -S . -B build
+cmake --build build
 ```
 
-Include the header in each `.c` file where you want to track allocations:
-
-```c
-#include "leak_analyzer.h"
-```
-
-Use `malloc` and `free` as usual. The analyzer reports outstanding allocations
-when the program exits normally, including the file, line, and number of bytes
-requested. It tracks calls through the header's macros and currently supports
-single-threaded use with `malloc` and `free`.
+You can also open the repository in CLion and select the target you want to
+build and run. Each tool's README contains its usage instructions.
 
 ## Feedback
 
