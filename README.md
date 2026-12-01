@@ -8,6 +8,7 @@ programs and data.
 | Tool | Type | Description |
 | --- | --- | --- |
 | [leak_analyzer](tools/leak_analyzer/README.md) | C library | Reports memory allocations that haven't been freed at exit. |
+| [hex_dump](tools/hex_dump/README.md) | Command-line tool | Displays hexadecimal offsets, text, and byte values. |
 
 ## Requirements
 
