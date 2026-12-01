@@ -1,14 +1,49 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 static char hex[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 static int BYTES_PER_LINE = 16;
-static unsigned int global_byte_index = 0;
+static int global_byte_index = 0;
+
+static void recursive_decimal(const unsigned int decimal, char *result, int *i) {
+    if (decimal == 0) {
+        return;
+    }
+
+    result[*i] = hex[decimal % 16];
+    (*i)--;
+
+    recursive_decimal(decimal / 16, result, i);
+}
+
+static char *decimal_to_hex(const unsigned int decimal, const int length) {
+    int i = length - 1;
+    char *result = malloc((length + 1) * sizeof(char));
+    if (result == NULL) {
+        return NULL;
+    }
+
+    for (int x = 0; x < length; x++) {
+        result[x] = '0';
+    }
+
+    recursive_decimal(decimal, result, &i);
+    result[length] = '\0';
+
+    return result;
+}
 
 static void show_data(const unsigned char byte[], const unsigned int length) {
     // OFFSET
-    // TO DO: change decimal to hex
-    printf("%08d", global_byte_index);
+    char *offset = decimal_to_hex(global_byte_index, 8);
+
+    if (offset == NULL) {
+        return;
+    }
+
+    printf("%s", offset);
+    free(offset);
 
     // Jump
     printf("%*s", 3, "");
@@ -52,8 +87,8 @@ int main(const int argc, char *argv[]) {
 
     while ((byte_index = fgetc(file)) != EOF) {
         byte[i] = (unsigned char) byte_index;
-        if (i == 15) {
-            show_data(byte, i);
+        if (i == BYTES_PER_LINE - 1) {
+            show_data(byte, BYTES_PER_LINE);
             i = 0;
             global_byte_index = global_byte_index + BYTES_PER_LINE;
             continue;
@@ -65,4 +100,6 @@ int main(const int argc, char *argv[]) {
     if (i > 0) {
         show_data(byte, i);
     }
+
+    fclose(file);
 }
