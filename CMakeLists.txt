@@ -8,3 +8,4 @@ set(CMAKE_C_EXTENSIONS OFF)
 
 add_subdirectory(tools/leak_analyzer)
 add_subdirectory(tools/hex_dump)
+add_subdirectory(tools/linux_process_inspector)
