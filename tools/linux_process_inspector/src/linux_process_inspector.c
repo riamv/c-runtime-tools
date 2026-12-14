@@ -6,13 +6,58 @@
 
 static DIR *folder;
 
+static void get_pss(const char *pid) {
+    char route[sizeof(pid) + 15];
+    sprintf(route, "/proc/%s/smaps_rollup", pid);
+
+    FILE *file = fopen(route, "r");
+    if (file == NULL) {
+        printf(" N/A");
+        return;
+    }
+
+    char line[128];
+
+    while (fgets(line, sizeof(line), file) != NULL) {
+        const char *separator = strchr(line, ':');
+        if (separator == NULL) {
+            continue;
+        }
+
+        if (strncmp(line, "Pss", separator - line) == 0) {
+            const char *start = separator;
+
+            for (int i = 1; isspace(separator[i]); i++) {
+                start = (separator + 1) + i;
+            }
+
+            const char *end = strchr(line, '\n');
+
+            const size_t length = end - start;
+
+            char pss[length + 1];
+            strncpy(pss, start, length);
+            pss[length] = '\0';
+
+            printf(" %s", pss);
+
+            break;
+        }
+    }
+
+    fclose(file);
+}
+
 static void open_status(const char *pid) {
     char route[sizeof(pid) + 15];
     sprintf(route, "/proc/%s/status", pid);
 
     FILE *file = fopen(route, "r");
     if (file == NULL) {
-        printf("Error opening /proc/%s/status", pid);
+        for (int i = 0; i == 3; i++) {
+            printf(" N/A");
+        }
+
         return;
     }
 
@@ -56,9 +101,10 @@ static void open_status(const char *pid) {
         }
     }
 
-    printf(" %s", name);
-    printf(" %s", ppid);
-    printf(" %s", state);
+    // display data
+    printf(" %s", name == NULL ? "N/A" : name);
+    printf(" %s", ppid == NULL ? "N/A" : ppid);
+    printf(" %s", state == NULL ? "N/A" : state);
 
     // free of the data we already printed
     free(name);
@@ -94,8 +140,11 @@ int main(int argc, char *argv[]) {
         // PID
         printf("%s", entry->d_name);
 
-        // PPID
+        // Name, PPID, State
         open_status(entry->d_name);
+
+        // PSS
+        get_pss(entry->d_name);
 
         printf("\n");
         entry = readdir(folder);
