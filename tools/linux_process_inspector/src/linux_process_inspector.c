@@ -12,7 +12,7 @@ static void get_pss(const char *pid) {
 
     FILE *file = fopen(route, "r");
     if (file == NULL) {
-        printf(" N/A");
+        printf("  %s", "N/A");
         return;
     }
 
@@ -39,7 +39,7 @@ static void get_pss(const char *pid) {
             strncpy(pss, start, length);
             pss[length] = '\0';
 
-            printf(" %s", pss);
+            printf("  %s", pss);
 
             break;
         }
@@ -54,10 +54,7 @@ static void open_status(const char *pid) {
 
     FILE *file = fopen(route, "r");
     if (file == NULL) {
-        for (int i = 0; i == 3; i++) {
-            printf(" N/A");
-        }
-
+        printf("  %-16s  %-7s  %-14s", "N/A", "N/A", "N/A");
         return;
     }
 
@@ -102,9 +99,9 @@ static void open_status(const char *pid) {
     }
 
     // display data
-    printf(" %s", name == NULL ? "N/A" : name);
-    printf(" %s", ppid == NULL ? "N/A" : ppid);
-    printf(" %s", state == NULL ? "N/A" : state);
+    printf("  %-16s", name == NULL ? "N/A" : name);
+    printf("  %-7s", ppid == NULL ? "N/A" : ppid);
+    printf("  %-14s", state == NULL ? "N/A" : state);
 
     // free of the data we already printed
     free(name);
@@ -130,6 +127,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    printf("%-7s  %-16s  %-7s  %-14s  %s\n", "PID", "NAME", "PPID", "STATE", "PSS");
+
     const struct dirent *entry = readdir(folder);
     while (entry != NULL) {
         if (entry->d_type != DT_DIR || !check_integer(entry)) {
@@ -138,7 +137,7 @@ int main(int argc, char *argv[]) {
         }
 
         // PID
-        printf("%s", entry->d_name);
+        printf("%-7s", entry->d_name);
 
         // Name, PPID, State
         open_status(entry->d_name);
