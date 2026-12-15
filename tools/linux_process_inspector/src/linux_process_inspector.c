@@ -10,7 +10,7 @@ static const char *parameter_pid = NULL;
 static int parameter_maps = 0;
 
 static void get_pss(const char *pid) {
-    char route[sizeof(pid) + 15];
+    char route[strlen(pid) + 20];
     sprintf(route, "/proc/%s/smaps_rollup", pid);
 
     FILE *file = fopen(route, "r");
@@ -52,7 +52,7 @@ static void get_pss(const char *pid) {
 }
 
 static void get_status(const char *pid) {
-    char route[sizeof(pid) + 15];
+    char route[strlen(pid) + 14];
     sprintf(route, "/proc/%s/status", pid);
 
     FILE *file = fopen(route, "r");
@@ -115,8 +115,8 @@ static void get_status(const char *pid) {
 }
 
 static void get_maps(const char *pid) {
-    char route[sizeof(pid) + 15];
-    sprintf(route, "/proc/%s/status", pid);
+    char route[strlen(pid) + 12];
+    sprintf(route, "/proc/%s/maps", pid);
 
     FILE *file = fopen(route, "r");
     if (file == NULL) {
@@ -124,14 +124,22 @@ static void get_maps(const char *pid) {
         return;
     }
 
-    unsigned long start;
-    unsigned long end;
-    char perms[5];
-    char path[128];
+    printf("\n\n  %-16s  %-16s  %-20s  %-5s  %s\n", "START", "END", "SIZE (kB)", "PERMS", "PATH");
 
-    char line[128];
+    char line[256];
     while (fgets(line, sizeof(line), file) != NULL) {
-        sscanf(line, "%lx-%lx %4s %*s %*s %*s %[^\n]", &start, &end, perms, path);
+        unsigned long start;
+        unsigned long end;
+        char perms[5];
+        char path[128] = "";
+        const int result = sscanf(line, "%lx-%lx %4s %*s %*s %*s %127[^\n]", &start, &end, perms, path);
+
+        if (result < 3) {
+            continue;
+        }
+
+        printf("  %-16lx  %-16lx  %-20.3f %5s  %s\n", start, end, (double)(end - start) / 1000.0, perms,
+               path[0] == '\0' ? "[anonymous]" : path);
     }
 
     fclose(file);
