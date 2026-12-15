@@ -6,6 +6,9 @@
 
 static DIR *folder;
 
+static const char *parameter_pid = NULL;
+static int parameter_maps = 0;
+
 static void get_pss(const char *pid) {
     char route[sizeof(pid) + 15];
     sprintf(route, "/proc/%s/smaps_rollup", pid);
@@ -48,7 +51,7 @@ static void get_pss(const char *pid) {
     fclose(file);
 }
 
-static void open_status(const char *pid) {
+static void get_status(const char *pid) {
     char route[sizeof(pid) + 15];
     sprintf(route, "/proc/%s/status", pid);
 
@@ -111,6 +114,27 @@ static void open_status(const char *pid) {
     fclose(file);
 }
 
+static void get_maps(const char *pid) {
+}
+
+static void show_data(const char *pid) {
+    // PID
+    printf("%-7s", pid);
+
+    // Name, PPID, State
+    get_status(pid);
+
+    // PSS
+    get_pss(pid);
+
+    // maps
+    if (parameter_maps) {
+        get_maps(pid);
+    }
+
+    printf("\n");
+}
+
 static int check_integer(const struct dirent *entry) {
     for (int i = 0; entry->d_name[i] != '\0'; i++) {
         if (!isdigit(entry->d_name[i])) {
@@ -120,32 +144,49 @@ static int check_integer(const struct dirent *entry) {
     return 1;
 }
 
-int main(int argc, char *argv[]) {
+int main(const int argc, char *argv[]) {
     folder = opendir("/proc");
     if (folder == NULL) {
         printf("Error opening /proc");
         return 1;
     }
 
+    // Check parameters
+    if (argc > 1) {
+        for (int i = 1; i < argc; i++) {
+            if (strcmp(argv[i], "--pid") == 0 || strcmp(argv[i], "-p") == 0) {
+                i++;
+                parameter_pid = argv[i];
+            } else if (strcmp(argv[i], "--memory") == 0 || strcmp(argv[i], "-m") == 0) {
+                parameter_maps = 1;
+            }
+        }
+    }
+
+    // Header
     printf("%-7s  %-16s  %-7s  %-14s  %s\n", "PID", "NAME", "PPID", "STATE", "PSS");
 
+    // Show individual pid
+    if (parameter_pid != NULL) {
+        show_data(parameter_pid);
+
+        closedir(folder);
+        return 0;
+    }
+
     const struct dirent *entry = readdir(folder);
+
+    // Default case
     while (entry != NULL) {
         if (entry->d_type != DT_DIR || !check_integer(entry)) {
             entry = readdir(folder);
             continue;
         }
 
-        // PID
-        printf("%-7s", entry->d_name);
+        show_data(entry->d_name);
 
-        // Name, PPID, State
-        open_status(entry->d_name);
-
-        // PSS
-        get_pss(entry->d_name);
-
-        printf("\n");
         entry = readdir(folder);
     }
+
+    closedir(folder);
 }
