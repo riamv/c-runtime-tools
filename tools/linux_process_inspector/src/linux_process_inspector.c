@@ -115,6 +115,26 @@ static void get_status(const char *pid) {
 }
 
 static void get_maps(const char *pid) {
+    char route[sizeof(pid) + 15];
+    sprintf(route, "/proc/%s/status", pid);
+
+    FILE *file = fopen(route, "r");
+    if (file == NULL) {
+        printf("  %-16s  %-7s  %-14s", "N/A", "N/A", "N/A");
+        return;
+    }
+
+    unsigned long start;
+    unsigned long end;
+    char perms[5];
+    char path[128];
+
+    char line[128];
+    while (fgets(line, sizeof(line), file) != NULL) {
+        sscanf(line, "%lx-%lx %4s %*s %*s %*s %[^\n]", &start, &end, perms, path);
+    }
+
+    fclose(file);
 }
 
 static void show_data(const char *pid) {
@@ -157,7 +177,7 @@ int main(const int argc, char *argv[]) {
             if (strcmp(argv[i], "--pid") == 0 || strcmp(argv[i], "-p") == 0) {
                 i++;
                 parameter_pid = argv[i];
-            } else if (strcmp(argv[i], "--memory") == 0 || strcmp(argv[i], "-m") == 0) {
+            } else if (strcmp(argv[i], "--maps") == 0 || strcmp(argv[i], "-m") == 0) {
                 parameter_maps = 1;
             }
         }
