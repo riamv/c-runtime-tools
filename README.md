@@ -9,6 +9,7 @@ programs and data.
 | --- | --- | --- |
 | [leak_analyzer](tools/leak_analyzer/README.md) | C library | Reports memory allocations that haven't been freed at exit. |
 | [hex_dump](tools/hex_dump/README.md) | Command-line tool | Displays hexadecimal offsets, text, and byte values. |
+| [linux_process_inspector](tools/linux_process_inspector/README.md) | Command-line tool | Lists Linux processes and shows their memory usage and optional memory maps. |
 
 ## Requirements
 
