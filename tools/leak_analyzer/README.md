@@ -47,5 +47,5 @@ Include the header in each `.c` file where you want to track allocations:
 #include "leak_analyzer.h"
 ```
 
-Use `malloc` and `free` as usual. The library tracks calls through the header's
-macros and currently supports single-threaded use with `malloc` and `free`.
+The header wraps `malloc`, `calloc`, `realloc`, and `free` for use in
+single-threaded programs.

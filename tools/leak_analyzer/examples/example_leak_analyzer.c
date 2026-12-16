@@ -3,16 +3,17 @@
 #include "leak_analyzer.h"
 
 int main(void) {
-    int * ptr = malloc(sizeof(int));
-    *ptr = 10;
+    int *ptr = malloc(sizeof(int));
+    char *pc = calloc(7, sizeof(char));
 
-    char * pc = malloc(7);
-    strcpy(pc, "hello!");
+    int *tmp = realloc(ptr, 2 * sizeof(int));
 
-    printf("data: %d, %p\n\n", *ptr, ptr);
+    if (tmp != NULL) {
+        ptr = tmp;
+    }
+
     free(ptr);
-
-    printf("data: %s, %p\n\n", pc, pc);
     free(pc);
+
     return 0;
 }

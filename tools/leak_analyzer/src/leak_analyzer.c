@@ -1,9 +1,12 @@
 #include "leak_analyzer.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #undef malloc
+#undef calloc
 #undef free
+#undef realloc
 
 struct leak_log {
     void *pointer;
@@ -16,20 +19,31 @@ struct leak_log {
 static struct leak_log *head = NULL;
 static int report_registered = 0;
 
-void * malloc_wrapper(const size_t size, const char *file, const int line) {
-    void *m_position = malloc(size);
-    if (m_position == NULL) {
+void *alloc_wrapper(const size_t size,  size_t nmemb, const char *file, const int line, const char *function) {
+    void *alloc_position;
+
+    if (strcmp(function, "malloc") == 0) {
+        alloc_position = malloc(size);
+    } else if (strcmp(function, "calloc") == 0) {
+        alloc_position = calloc(nmemb, size);
+    } else {
+        printf("%s", function);
+        return NULL;
+    }
+
+
+    if (alloc_position == NULL) {
         return NULL;
     }
 
     struct leak_log *log = malloc(sizeof *log);
     if (log == NULL) {
-        free(m_position);
+        free(alloc_position);
         return NULL;
     }
 
     *log = (struct leak_log) {
-        .pointer = m_position,
+        .pointer = alloc_position,
         .file = file,
         .line = line,
         .size = size,
@@ -42,7 +56,7 @@ void * malloc_wrapper(const size_t size, const char *file, const int line) {
         report_registered = 1;
     }
 
-    return m_position;
+    return alloc_position;
 }
 
 void free_wrapper(void *pointer, char *file, const int line) {
@@ -67,11 +81,34 @@ void free_wrapper(void *pointer, char *file, const int line) {
     free(pointer);
 }
 
-void leak_report(void) {
+void *realloc_wrapper(void *pointer, const size_t size) {
     struct leak_log *current = head;
 
+    while (current != NULL) {
+        if (current->pointer != pointer) {
+            current = current->next;
+            continue;
+        }
+
+        break;
+    }
+
+    void *r_position = realloc(pointer, size);
+    if (r_position == NULL) {
+        return NULL;
+    }
+
+    current->size = size;
+    current->pointer = pointer;
+
+    return r_position;
+}
+
+void leak_report(void) {
+    const struct leak_log *current = head;
+
     if (current == NULL) {
-        printf("There's no space to free, well done!");
+        printf("No leaks detected");
         return;
     }
 
