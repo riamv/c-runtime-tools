@@ -19,7 +19,7 @@ struct leak_log {
 static struct leak_log *head = NULL;
 static int report_registered = 0;
 
-void *alloc_wrapper(const size_t size,  size_t nmemb, const char *file, const int line, const char *function) {
+void *alloc_wrapper(const size_t size, size_t nmemb, const char *file, const int line, const char *function) {
     void *alloc_position;
 
     if (strcmp(function, "malloc") == 0) {
@@ -42,11 +42,11 @@ void *alloc_wrapper(const size_t size,  size_t nmemb, const char *file, const in
         return NULL;
     }
 
-    *log = (struct leak_log) {
+    *log = (struct leak_log){
         .pointer = alloc_position,
         .file = file,
         .line = line,
-        .size = size,
+        .size = strcmp(function, "calloc") == 0 ? nmemb * size : size,
         .next = head
     };
 
@@ -81,25 +81,21 @@ void free_wrapper(void *pointer, char *file, const int line) {
     free(pointer);
 }
 
-void *realloc_wrapper(void *pointer, const size_t size) {
+void *realloc_wrapper(void *pointer, const size_t size, const char *file, const int line) {
+    if (pointer == NULL) {
+        return alloc_wrapper(size, 0, file, line, "malloc");
+    }
+
     struct leak_log *current = head;
-
-    while (current != NULL) {
-        if (current->pointer != pointer) {
-            current = current->next;
-            continue;
-        }
-
-        break;
+    while (current != NULL && current->pointer != pointer) {
+        current = current->next;
     }
 
     void *r_position = realloc(pointer, size);
-    if (r_position == NULL) {
-        return NULL;
+    if (r_position != NULL && current != NULL) {
+        current->pointer = r_position;
+        current->size = size;
     }
-
-    current->size = size;
-    current->pointer = pointer;
 
     return r_position;
 }
