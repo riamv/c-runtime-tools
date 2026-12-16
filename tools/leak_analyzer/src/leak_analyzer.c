@@ -4,6 +4,7 @@
 
 #undef malloc
 #undef free
+#undef realloc
 
 struct leak_log {
     void *pointer;
@@ -67,11 +68,32 @@ void free_wrapper(void *pointer, char *file, const int line) {
     free(pointer);
 }
 
-void leak_report(void) {
+void realloc_wrapper(void *pointer, const size_t size) {
     struct leak_log *current = head;
 
+    while (current != NULL) {
+        if (current->pointer != pointer) {
+            current = current->next;
+            continue;
+        }
+
+        break;
+    }
+
+    const void *r_position = realloc(pointer, size);
+    if (r_position == NULL) {
+        return;
+    }
+
+    current->size = size;
+    current->pointer = pointer;
+}
+
+void leak_report(void) {
+    const struct leak_log *current = head;
+
     if (current == NULL) {
-        printf("There's no space to free, well done!");
+        printf("No leaks detected");
         return;
     }
 

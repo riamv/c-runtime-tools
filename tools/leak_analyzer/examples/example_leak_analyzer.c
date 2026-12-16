@@ -10,6 +10,8 @@ int main(void) {
     strcpy(pc, "hello!");
 
     printf("data: %d, %p\n\n", *ptr, ptr);
+
+    realloc(ptr, 7);
     free(ptr);
 
     printf("data: %s, %p\n\n", pc, pc);
