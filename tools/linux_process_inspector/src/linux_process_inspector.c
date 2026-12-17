@@ -35,6 +35,9 @@ static void get_pss(const char *pid) {
             }
 
             const char *end = strchr(line, '\n');
+            if (end == NULL) {
+                continue;
+            }
 
             const size_t length = end - start;
 
@@ -51,14 +54,15 @@ static void get_pss(const char *pid) {
     fclose(file);
 }
 
-static void get_status(const char *pid) {
+static int get_status(const char *pid) {
+    int result = 0;
     char route[strlen(pid) + 14];
     sprintf(route, "/proc/%s/status", pid);
 
     FILE *file = fopen(route, "r");
     if (file == NULL) {
         printf("  %-16s  %-7s  %-14s", "N/A", "N/A", "N/A");
-        return;
+        return 0;
     }
 
     char line[128];
@@ -75,23 +79,44 @@ static void get_status(const char *pid) {
 
         const char *start = separator + 2;
         const char *end = strchr(line, '\n');
+        if (end == NULL) {
+            continue;
+        }
 
         const size_t length = end - start;
 
         if (strncmp(line, "Name", separator - line) == 0) {
             name = malloc(length + 1);
+            if (name == NULL) {
+                perror("malloc");
+                result = 1;
+                goto cleanup_status;
+            }
+
             strncpy(name, start, length);
             name[length] = '\0';
         }
 
         if (strncmp(line, "PPid", (separator - line)) == 0) {
             ppid = malloc(length + 1);
+            if (ppid == NULL) {
+                perror("malloc");
+                result = 1;
+                goto cleanup_status;
+            }
+
             memcpy(ppid, start, length);
             ppid[length] = '\0';
         }
 
         if (strncmp(line, "State", (separator - line)) == 0) {
             state = malloc(length + 1);
+            if (state == NULL) {
+                perror("malloc");
+                result = 1;
+                goto cleanup_status;
+            }
+
             memcpy(state, start, length);
             state[length] = '\0';
         }
@@ -107,11 +132,12 @@ static void get_status(const char *pid) {
     printf("  %-14s", state == NULL ? "N/A" : state);
 
     // free of the data we already printed
+cleanup_status:
     free(name);
     free(ppid);
     free(state);
-
     fclose(file);
+    return result;
 }
 
 static void get_maps(const char *pid) {
@@ -138,19 +164,21 @@ static void get_maps(const char *pid) {
             continue;
         }
 
-        printf("  %-16lx  %-16lx  %-20.3f %5s  %s\n", start, end, (double)(end - start) / 1000.0, perms,
+        printf("  %-16lx  %-16lx  %-20.3f %5s  %s\n", start, end, (double) (end - start) / 1000.0, perms,
                path[0] == '\0' ? "[anonymous]" : path);
     }
 
     fclose(file);
 }
 
-static void show_data(const char *pid) {
+static int show_data(const char *pid) {
     // PID
     printf("%-7s", pid);
 
     // Name, PPID, State
-    get_status(pid);
+    if (get_status(pid) != 0) {
+        return 1;
+    }
 
     // PSS
     get_pss(pid);
@@ -161,9 +189,11 @@ static void show_data(const char *pid) {
     }
 
     printf("\n");
+
+    return 0;
 }
 
-static int check_integer(const struct dirent *entry) {
+static int check_integer_dirent(const struct dirent *entry) {
     for (int i = 0; entry->d_name[i] != '\0'; i++) {
         if (!isdigit(entry->d_name[i])) {
             return 0;
@@ -172,10 +202,25 @@ static int check_integer(const struct dirent *entry) {
     return 1;
 }
 
+static int check_integer_char(const char *entry) {
+    if (entry[0] == '\0') {
+        return 0;
+    }
+
+    for (int i = 0; entry[i] != '\0'; i++) {
+        if (!isdigit(entry[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int main(const int argc, char *argv[]) {
+    int result = 0;
+
     folder = opendir("/proc");
     if (folder == NULL) {
-        printf("Error opening /proc");
+        perror("opendir /proc");
         return 1;
     }
 
@@ -183,10 +228,21 @@ int main(const int argc, char *argv[]) {
     if (argc > 1) {
         for (int i = 1; i < argc; i++) {
             if (strcmp(argv[i], "--pid") == 0 || strcmp(argv[i], "-p") == 0) {
+                if (argv[i+1] == NULL || !check_integer_char(argv[i+1])) {
+                    fprintf(stderr, "Error: --pid requires a valid numeric PID.\n");
+                    result = 1;
+                    goto cleanup_main;
+                }
+
                 i++;
                 parameter_pid = argv[i];
             } else if (strcmp(argv[i], "--maps") == 0 || strcmp(argv[i], "-m") == 0) {
                 parameter_maps = 1;
+            } else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+                printf("  -p, --pid <id>    Show information for the specified PID only.\n");
+                printf("  -m, --maps        Include memory mappings in the output.\n");
+
+                goto cleanup_main;
             }
         }
     }
@@ -196,25 +252,29 @@ int main(const int argc, char *argv[]) {
 
     // Show individual pid
     if (parameter_pid != NULL) {
-        show_data(parameter_pid);
+        result = show_data(parameter_pid);
 
-        closedir(folder);
-        return 0;
+        goto cleanup_main;
     }
 
     const struct dirent *entry = readdir(folder);
 
     // Default case
     while (entry != NULL) {
-        if (entry->d_type != DT_DIR || !check_integer(entry)) {
+        if (entry->d_type != DT_DIR || !check_integer_dirent(entry)) {
             entry = readdir(folder);
             continue;
         }
 
-        show_data(entry->d_name);
+        if (show_data(entry->d_name) != 0) {
+            result = 1;
+            goto cleanup_main;
+        }
 
         entry = readdir(folder);
     }
 
+cleanup_main:
     closedir(folder);
+    return result;
 }
